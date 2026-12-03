@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kotlingame.R
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.example.kotlingame.ui.theme.KotlingameTheme
 
 class MainActivity : ComponentActivity() {
@@ -36,11 +39,23 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KotlingameTheme {
+                val navController = rememberNavController()
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    GamesStates(
-                        name = "Android",
+                    NavHost(
+                        navController = navController,
+                        startDestination = "game_screen",
                         modifier = Modifier.padding(innerPadding)
-                    )
+                    ) {
+                        composable("game_screen") {
+                            GamesStates(onStartClick = {
+                                navController.navigate("game_over")
+                            })
+                        }
+                        composable("game_over") {
+                            GameOverScreen()
+                        }
+                    }
                 }
             }
         }
@@ -48,20 +63,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun GamesStates(name: String, modifier: Modifier = Modifier) {
-    // Usamos Box como container principal para fixar elementos no topo, centro e rodapé
+fun GamesStates(onStartClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .padding(16.dp)
     ) {
-        // --- 1. CONTEÚDO DO TOPO E MEIO ---
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Linha do Placar (SCORE na esquerda, LIVES na direita)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -85,29 +97,21 @@ fun GamesStates(name: String, modifier: Modifier = Modifier) {
                 )
             }
 
-            // Espaçamento e Linha de Inimigos/Vírus
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 24.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                GamesStatesPreviewContent()
-                GamesStatesPreviewContent()
-                GamesStatesPreviewContent()
-                GamesStatesPreviewContent()
-                GamesStatesPreviewContent()
+                repeat(5) { GamesStatesPreviewContent() }
             }
         }
 
-        // --- 2. NAVE CENTRALIZADA ABAIXO DOS INIMIGOS ---
-        Box(
-            modifier = Modifier.align(Alignment.Center)
-        ) {
+        Box(modifier = Modifier.align(Alignment.Center)) {
             NaveStatesPreviewContent()
         }
 
-        // --- 3. BOTÃO PRESS START NO RODAPÉ ---
+        // Botão PRESS START
         Text(
             text = "PRESS START",
             fontSize = 18.sp,
@@ -116,11 +120,34 @@ fun GamesStates(name: String, modifier: Modifier = Modifier) {
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .align(Alignment.BottomCenter) // Fixa no rodapé
-                .padding(bottom = 16.dp)       // Margem do fundo da tela
-                .fillMaxWidth()               // Preenche a largura inteira
-                .background(Color(0xFF333333)) // Fundo cinza como na foto
-                .padding(vertical = 14.dp)     // Espessura do botão
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 32.dp)
+                .fillMaxWidth()
+                .background(Color(0xFF333333))
+                .clickable { onStartClick() }
+                .padding(vertical = 16.dp)
+        )
+    }
+}
+
+@Composable
+fun GameOverScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+        contentAlignment = Alignment.Center
+    ) {
+
+
+        // Camada Superior: Texto "GAME OVER"
+        Text(
+            text = "GAME OVER",
+            color = Color.White,
+            fontSize = 56.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -130,7 +157,7 @@ fun GamesStatesPreviewContent(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(id = R.drawable.virus1),
         contentDescription = null,
-        modifier = modifier.size(48.dp) // Tamanho proporcional para caber 5 vírus na linha
+        modifier = modifier.size(48.dp)
     )
 }
 
@@ -141,13 +168,4 @@ fun NaveStatesPreviewContent(modifier: Modifier = Modifier) {
         contentDescription = null,
         modifier = modifier.size(64.dp)
     )
-}
-
-// Preview para visualização no Android Studio
-@Preview(showBackground = true)
-@Composable
-fun GamesStatesPreview() {
-    KotlingameTheme {
-        GamesStates(name = "Android")
-    }
 }
